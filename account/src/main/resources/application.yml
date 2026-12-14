@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: account
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:accountdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;LOCK_TIMEOUT=5000}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:create-drop}
+  jackson:
+    generator:
+      write-bigdecimal-as-plain: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 5s
+    listener:
+      simple:
+        auto-startup: ${RABBIT_LISTENER_AUTO_STARTUP:true}
+        acknowledge-mode: auto
+        # After the last retry the message is rejected without requeue -> DLX -> DLQ.
+        default-requeue-rejected: false
+        concurrency: 1
+        max-concurrency: 4
+        prefetch: 10
+        retry:
+          enabled: true
+          max-attempts: 4
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+
+server:
+  port: 8000
+  address: 0.0.0.0
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  messaging:
+    exchange: client.events
+    client-events-queue: account.client-events
+    client-events-routing-pattern: client.*
+    dead-letter-exchange: client.events.dlx
+    dead-letter-queue: account.client-events.dlq
